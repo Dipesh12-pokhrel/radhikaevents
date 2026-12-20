@@ -3,9 +3,14 @@ import { createSupabaseServiceClient, getSupabaseServiceConfig } from "@/lib/sup
 export type AuditAction =
   | "admin_login_success"
   | "admin_login_failed"
+  | "admin_login_locked"
   | "admin_logout"
   | "admin_mfa_enrolled"
   | "admin_mfa_verified"
+  | "admin_password_changed"
+  | "admin_password_reset_cli"
+  | "admin_session_ua_changed"
+  | "admin_sessions_revoked_all"
   | "photo_uploaded"
   | "photo_updated"
   | "photo_replaced"
@@ -27,6 +32,7 @@ export async function logAdminAudit(params: {
   action: AuditAction;
   entity: string;
   entityId?: string | null;
+  metadata?: Record<string, unknown> | null;
 }) {
   if (!getSupabaseServiceConfig()) return;
   try {
@@ -35,7 +41,8 @@ export async function logAdminAudit(params: {
       actor_id: params.actorId,
       action: params.action,
       entity: params.entity,
-      entity_id: params.entityId ?? null
+      entity_id: params.entityId ?? null,
+      metadata: params.metadata ?? null
     });
     if (error) {
       console.error("Audit log insert failed:", error.message);

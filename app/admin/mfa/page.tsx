@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
+import { adminFetch } from "@/lib/security/admin-fetch";
 
 type Factor = {
   id: string;
@@ -26,7 +27,7 @@ export default function AdminMfaPage() {
     fetch("/api/admin/auth/mfa")
       .then(async (res) => {
         if (res.status === 401) {
-          router.replace("/admin?error=unauthorized");
+          router.replace("/admin/login?error=unauthorized");
           return;
         }
         const data = (await res.json()) as {
@@ -47,13 +48,9 @@ export default function AdminMfaPage() {
           setEnrolled(true);
           setFactorId(data.factors[0].id);
         } else {
-          // Start TOTP enrollment for super_admin on first login.
-          const enrollRes = await fetch("/api/admin/auth/mfa", {
+          const enrollRes = await adminFetch("/api/admin/auth/mfa", {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-Requested-With": "fetch"
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ action: "enroll" })
           });
           const enrollData = (await enrollRes.json()) as {
@@ -88,12 +85,9 @@ export default function AdminMfaPage() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/admin/auth/mfa", {
+      const response = await adminFetch("/api/admin/auth/mfa", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Requested-With": "fetch"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "verify", factorId, code })
       });
       const result = (await response.json()) as { ok?: boolean; error?: string };
@@ -112,7 +106,7 @@ export default function AdminMfaPage() {
 
   return (
     <main className="admin-login">
-      <form onSubmit={verifyCode}>
+      <form method="post" onSubmit={verifyCode}>
         <p className="eyebrow dark">TWO-FACTOR AUTHENTICATION</p>
         <h1>{enrolled ? "Verify your identity." : "Set up authenticator."}</h1>
 
@@ -125,7 +119,6 @@ export default function AdminMfaPage() {
                 <p style={{ fontSize: 12, color: "#555", lineHeight: 1.6, marginBottom: 12 }}>
                   Scan this QR code with Google Authenticator, 1Password, or Authy, then enter the 6-digit code below.
                 </p>
-                {/* Supabase returns an inline SVG data URI for TOTP QR enrollment */}
                 <img
                   src={qrCode}
                   alt="Authenticator QR code"

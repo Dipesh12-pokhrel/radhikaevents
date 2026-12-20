@@ -2,10 +2,14 @@ import { getSupabaseConfig } from "./config";
 import { getAuthenticatedAdmin, type AuthenticatedAdmin } from "./admin";
 
 type AdminAccess =
-  | { admin: AuthenticatedAdmin; error?: never; status?: never }
-  | { admin?: never; error: string; status: number };
+  | { admin: AuthenticatedAdmin; error?: never; status?: never; code?: never }
+  | { admin?: never; error: string; status: number; code?: string };
 
-export async function requireAdminAccess(options?: { allowUnverifiedMfa?: boolean }): Promise<AdminAccess> {
+export async function requireAdminAccess(options?: {
+  allowUnverifiedMfa?: boolean;
+  allowPasswordChangePending?: boolean;
+  requireRecentReauth?: boolean;
+}): Promise<AdminAccess> {
   if (!getSupabaseConfig()) {
     return { error: "Supabase is not configured.", status: 503 };
   }
@@ -22,9 +26,20 @@ export async function requireAdminAccess(options?: { allowUnverifiedMfa?: boolea
     return { error: "Authentication required.", status: 401 };
   }
 
-  // super_admin requires MFA (aal2) for all dashboard operations except MFA enrollment/verification itself.
+  if (!options?.allowPasswordChangePending && admin.mustChangePassword) {
+    return { error: "Password change required before continuing.", status: 403, code: "PASSWORD_CHANGE_REQUIRED" };
+  }
+
   if (!options?.allowUnverifiedMfa && !admin.mfaVerified) {
-    return { error: "Multi-factor authentication is required.", status: 403 };
+    return { error: "Multi-factor authentication is required.", status: 403, code: "MFA_REQUIRED" };
+  }
+
+  if (options?.requireRecentReauth && !admin.session.isRecentlyReauthenticated) {
+    return {
+      error: "Please re-enter your password to confirm this sensitive action.",
+      status: 403,
+      code: "REAUTH_REQUIRED"
+    };
   }
 
   return { admin };

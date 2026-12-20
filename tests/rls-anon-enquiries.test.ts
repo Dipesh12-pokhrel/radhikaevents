@@ -24,8 +24,8 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || localEnv.NEXT_PUBLIC
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || localEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 test("Direct Supabase REST INSERT into enquiries with anon key is rejected", async (t) => {
-  if (!supabaseUrl || !anonKey) {
-    t.skip("NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY not set in .env.local yet");
+  if (process.env.RUN_LIVE_TESTS !== "1" || !supabaseUrl || !anonKey) {
+    t.skip("Set RUN_LIVE_TESTS=1 with .env.local to run live Supabase REST RLS test");
     return;
   }
 

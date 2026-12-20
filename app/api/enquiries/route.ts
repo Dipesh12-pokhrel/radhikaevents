@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { createSupabaseServiceClient, getSupabaseServiceConfig } from "@/lib/supabase/service";
 import { getClientIp, readJsonBodyWithLimit } from "@/lib/security/request";
-import { checkRateLimit, recordRateLimitHit } from "@/lib/security/rate-limit";
+import { checkAndIncrementRateLimit } from "@/lib/security/rate-limit";
 import { sendEnquiryNotificationEmail } from "@/lib/email/resend";
 
 type EnquiryInput = Record<string, unknown>;
@@ -85,19 +85,23 @@ export async function POST(request: Request) {
 
   const ip = getClientIp(request);
 
-  // Persistent per-IP and global rate limiting
+  // Atomic persistent per-IP and global rate limiting
   const [ipLimit, globalLimit] = await Promise.all([
-    checkRateLimit({
+    checkAndIncrementRateLimit({
       scope: "enquiry_ip",
       identifier: ip,
       maxAttempts: 5,
-      windowSeconds: 900
+      windowSeconds: 900,
+      lockoutBaseSeconds: 60,
+      maxLockoutSeconds: 900
     }),
-    checkRateLimit({
+    checkAndIncrementRateLimit({
       scope: "enquiry_global",
       identifier: "all",
       maxAttempts: 60,
-      windowSeconds: 900
+      windowSeconds: 900,
+      lockoutBaseSeconds: 60,
+      maxLockoutSeconds: 900
     })
   ]);
 
@@ -161,11 +165,6 @@ export async function POST(request: Request) {
   ) {
     return NextResponse.json({ error: "Please enter a valid event date." }, { status: 400 });
   }
-
-  await Promise.all([
-    recordRateLimitHit({ scope: "enquiry_ip", identifier: ip, maxAttempts: 5, windowSeconds: 900 }),
-    recordRateLimitHit({ scope: "enquiry_global", identifier: "all", maxAttempts: 60, windowSeconds: 900 })
-  ]);
 
   const idempotencyKey = `enq-${crypto.randomUUID()}`;
   const serviceClient = createSupabaseServiceClient();

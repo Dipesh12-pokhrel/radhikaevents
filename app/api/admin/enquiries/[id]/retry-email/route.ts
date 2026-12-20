@@ -11,7 +11,7 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const csrf = verifyCsrf(request);
+  const csrf = await verifyCsrf(request);
   if (!csrf.ok) return NextResponse.json({ error: csrf.error }, { status: 403 });
 
   const access = await requireAdminAccess();

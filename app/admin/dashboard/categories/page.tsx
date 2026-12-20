@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { FolderPlus, Pencil, Trash2, X } from "lucide-react";
+import { adminFetch } from "@/lib/security/admin-fetch";
 
 type Category = {
   id: string;
@@ -64,9 +65,9 @@ export default function CategoriesPage() {
     setError("");
     setToast("");
     try {
-      const res = await fetch("/api/admin/categories", {
+      const res = await adminFetch("/api/admin/categories", {
         method: editingId ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: editingId, name, slug: slug || makeSlug(name) })
       });
       const data = (await res.json()) as { error?: string };
@@ -98,9 +99,8 @@ export default function CategoriesPage() {
     if (!window.confirm(`Delete category "${category.name}"?`)) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/categories?id=${encodeURIComponent(category.id)}`, {
-        method: "DELETE",
-        headers: { "X-Requested-With": "fetch" }
+      const res = await adminFetch(`/api/admin/categories?id=${encodeURIComponent(category.id)}`, {
+        method: "DELETE"
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error || "Could not delete category.");
@@ -121,14 +121,26 @@ export default function CategoriesPage() {
     setError("");
     setToast("");
     try {
-      const res = await fetch(
+      let res = await adminFetch(
         `/api/admin/categories?id=${encodeURIComponent(reassignSource.id)}&reassignTo=${encodeURIComponent(reassignTargetId)}`,
-        {
-          method: "DELETE",
-          headers: { "X-Requested-With": "fetch" }
-        }
+        { method: "DELETE" }
       );
-      const data = (await res.json()) as { error?: string };
+      let data = (await res.json()) as { error?: string; code?: string };
+      if (res.status === 403 && data.code === "REAUTH_REQUIRED") {
+        const pwd = window.prompt("Re-enter your admin password to confirm reassigning and deleting this category:");
+        if (!pwd) return;
+        const reauth = await adminFetch("/api/admin/auth/reauth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: pwd })
+        });
+        if (!reauth.ok) throw new Error("Password verification failed.");
+        res = await adminFetch(
+          `/api/admin/categories?id=${encodeURIComponent(reassignSource.id)}&reassignTo=${encodeURIComponent(reassignTargetId)}`,
+          { method: "DELETE" }
+        );
+        data = (await res.json()) as { error?: string };
+      }
       if (!res.ok) throw new Error(data.error || "Could not reassign and delete category.");
       setToast(`Photos reassigned and "${reassignSource.name}" deleted.`);
       setReassignSource(null);

@@ -84,8 +84,8 @@ test("Non-admin authenticated requests to every /api/admin/* route are rejected 
 });
 
 test("Direct Supabase Storage access to private event-gallery bucket is rejected for anon key", async (t) => {
-  if (!supabaseUrl || !anonKey) {
-    t.skip("NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY not set in .env.local yet");
+  if (process.env.RUN_LIVE_TESTS !== "1" || !supabaseUrl || !anonKey) {
+    t.skip("Set RUN_LIVE_TESTS=1 with .env.local to run live Supabase Storage test");
     return;
   }
 

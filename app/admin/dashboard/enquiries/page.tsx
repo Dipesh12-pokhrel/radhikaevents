@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Eye, Mail, Search, Trash2, X } from "lucide-react";
+import { adminFetch } from "@/lib/security/admin-fetch";
 
 type EnquiryStatus = "new" | "read" | "contacted" | "in_discussion" | "confirmed" | "completed" | "cancelled";
 type Enquiry = {
@@ -98,9 +99,9 @@ export default function EnquiriesPage() {
     setToast("");
     setUpdating(id);
     try {
-      const response = await fetch("/api/admin/enquiries", {
+      const response = await adminFetch("/api/admin/enquiries", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status })
       });
       const result = (await response.json()) as { enquiry?: { id: string; status: EnquiryStatus }; error?: string };
@@ -121,9 +122,9 @@ export default function EnquiriesPage() {
     setToast("");
     setUpdating(selected.id);
     try {
-      const response = await fetch("/api/admin/enquiries", {
+      const response = await adminFetch("/api/admin/enquiries", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: selected.id, admin_notes: notesDraft })
       });
       const result = (await response.json()) as { enquiry?: { id: string; admin_notes: string | null }; error?: string };
@@ -145,9 +146,8 @@ export default function EnquiriesPage() {
     setError("");
     setToast("");
     try {
-      const response = await fetch(`/api/admin/enquiries?id=${encodeURIComponent(enquiry.id)}`, {
-        method: "DELETE",
-        headers: { "X-Requested-With": "fetch" }
+      const response = await adminFetch(`/api/admin/enquiries?id=${encodeURIComponent(enquiry.id)}`, {
+        method: "DELETE"
       });
       const result = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(result.error || "Could not delete enquiry.");
@@ -164,9 +164,8 @@ export default function EnquiriesPage() {
     setToast("");
     setRetryingId(enquiry.id);
     try {
-      const response = await fetch(`/api/admin/enquiries/${encodeURIComponent(enquiry.id)}/retry-email`, {
-        method: "POST",
-        headers: { "X-Requested-With": "fetch" }
+      const response = await adminFetch(`/api/admin/enquiries/${encodeURIComponent(enquiry.id)}/retry-email`, {
+        method: "POST"
       });
       const result = (await response.json()) as {
         ok?: boolean;

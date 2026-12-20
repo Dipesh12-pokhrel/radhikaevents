@@ -30,7 +30,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const csrf = verifyCsrf(request);
+  const csrf = await verifyCsrf(request);
   if (!csrf.ok) {
     return NextResponse.json({ error: csrf.error }, { status: 403 });
   }

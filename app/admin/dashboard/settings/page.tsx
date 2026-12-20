@@ -1,6 +1,6 @@
-import Link from "next/link";
-import { ShieldCheck, KeyRound, Lock } from "lucide-react";
+import { ShieldCheck, Lock } from "lucide-react";
 import { getAuthenticatedAdmin } from "@/lib/supabase/admin";
+import AdminSecurityPanel from "@/components/AdminSecurityPanel";
 
 export default async function AdminSettingsPage() {
   const admin = await getAuthenticatedAdmin();
@@ -12,7 +12,7 @@ export default async function AdminSettingsPage() {
         <div>
           <p className="eyebrow dark">SECURITY &amp; ACCOUNT</p>
           <h2>Admin Settings</h2>
-          <p>Manage your administrator credentials and security posture.</p>
+          <p>Manage your passphrase, active sessions, and review recent security events.</p>
         </div>
       </div>
 
@@ -33,18 +33,9 @@ export default async function AdminSettingsPage() {
           <p>Signed-in Account</p>
           <h2 style={{ fontSize: 18, wordBreak: "break-all" }}>{admin.user.email}</h2>
         </article>
-        <article>
-          <div className="stat-icon">
-            <KeyRound size={20} />
-          </div>
-          <p>Password Management</p>
-          <div style={{ marginTop: 10 }}>
-            <Link className="button navy small" href="/admin/reset-password">
-              Change Password
-            </Link>
-          </div>
-        </article>
       </div>
+
+      <AdminSecurityPanel />
     </div>
   );
 }

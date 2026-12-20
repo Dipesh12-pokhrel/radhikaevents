@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Eye, ImagePlus, Pencil, Search, Trash2, Upload, X } from "lucide-react";
+import { adminFetch, getCsrfToken } from "@/lib/security/admin-fetch";
 
 type Category = {
   id: string;
@@ -153,11 +154,13 @@ export default function AdminGalleryPage() {
       formData.append("event_name", uploadEventName);
       formData.append("is_published", String(uploadPublished));
 
+      const csrfToken = await getCsrfToken();
       const result = await new Promise<{ ok: boolean; status: number; body: { error?: string; photos?: Photo[] } }>(
         (resolve, reject) => {
           const xhr = new XMLHttpRequest();
           xhr.open("POST", "/api/admin/photos");
           xhr.setRequestHeader("X-Requested-With", "fetch");
+          xhr.setRequestHeader("x-csrf-token", csrfToken);
           xhr.upload.onprogress = (e) => {
             if (e.lengthComputable) {
               setUploadProgress(Math.round((e.loaded / e.total) * 100));
@@ -213,9 +216,9 @@ export default function AdminGalleryPage() {
     setError("");
     setToast("");
     try {
-      const res = await fetch("/api/admin/photos", {
+      const res = await adminFetch("/api/admin/photos", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: editingPhoto.id,
           title: editTitle,
@@ -246,9 +249,8 @@ export default function AdminGalleryPage() {
       const formData = new FormData();
       formData.append("id", editingPhoto.id);
       formData.append("file", file);
-      const res = await fetch("/api/admin/photos", {
+      const res = await adminFetch("/api/admin/photos", {
         method: "PATCH",
-        headers: { "X-Requested-With": "fetch" },
         body: formData
       });
       const data = (await res.json()) as { error?: string };
@@ -268,9 +270,8 @@ export default function AdminGalleryPage() {
     setError("");
     setToast("");
     try {
-      const res = await fetch(`/api/admin/photos?id=${encodeURIComponent(photo.id)}`, {
-        method: "DELETE",
-        headers: { "X-Requested-With": "fetch" }
+      const res = await adminFetch(`/api/admin/photos?id=${encodeURIComponent(photo.id)}`, {
+        method: "DELETE"
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error || "Could not delete photo.");
@@ -287,12 +288,28 @@ export default function AdminGalleryPage() {
     setError("");
     setToast("");
     try {
-      const res = await fetch("/api/admin/photos", {
+      let res = await adminFetch("/api/admin/photos", {
         method: "DELETE",
-        headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids: selectedIds })
       });
-      const data = (await res.json()) as { error?: string; deleted?: number };
+      let data = (await res.json()) as { error?: string; code?: string; deleted?: number };
+      if (res.status === 403 && data.code === "REAUTH_REQUIRED") {
+        const pwd = window.prompt("Re-enter your admin password to confirm bulk deletion:");
+        if (!pwd) return;
+        const reauth = await adminFetch("/api/admin/auth/reauth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: pwd })
+        });
+        if (!reauth.ok) throw new Error("Password verification failed.");
+        res = await adminFetch("/api/admin/photos", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids: selectedIds })
+        });
+        data = (await res.json()) as { error?: string; deleted?: number };
+      }
       if (!res.ok) throw new Error(data.error || "Bulk delete failed.");
       setToast(`Deleted ${data.deleted ?? selectedIds.length} photo(s).`);
       await loadPhotos();

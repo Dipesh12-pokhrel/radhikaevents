@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { ContentItem, ContentSection } from "@/lib/content";
+import { adminFetch } from "@/lib/security/admin-fetch";
 
 type Draft = {
   title: string;
@@ -92,9 +93,9 @@ export default function ContentManager({ section }: { section: ContentSection })
     setError("");
     setNotice("");
     try {
-      const response = await fetch(`/api/admin/content?section=${section}`, {
+      const response = await adminFetch(`/api/admin/content?section=${section}`, {
         method: editingId ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...draft, id: editingId })
       });
       const result = await response.json() as { item?: ContentItem; error?: string };
@@ -115,9 +116,8 @@ export default function ContentManager({ section }: { section: ContentSection })
     setError("");
     setNotice("");
     try {
-      const response = await fetch(`/api/admin/content?section=${section}&id=${item.id}`, {
-        method: "DELETE",
-        headers: { "X-Requested-With": "fetch" }
+      const response = await adminFetch(`/api/admin/content?section=${section}&id=${item.id}`, {
+        method: "DELETE"
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "Content could not be deleted.");

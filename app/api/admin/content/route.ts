@@ -74,7 +74,7 @@ function buildContent(input: Record<string, unknown>, section: string) {
 }
 
 async function getSectionAccess(request: Request) {
-  const csrf = verifyCsrf(request);
+  const csrf = await verifyCsrf(request);
   if (!csrf.ok) {
     return { response: NextResponse.json({ error: csrf.error }, { status: 403 }) };
   }

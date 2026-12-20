@@ -48,7 +48,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const csrf = verifyCsrf(request);
+  const csrf = await verifyCsrf(request);
   if (!csrf.ok) return NextResponse.json({ error: csrf.error }, { status: 403 });
 
   const access = await requireAdminAccess();
@@ -98,7 +98,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const csrf = verifyCsrf(request);
+  const csrf = await verifyCsrf(request);
   if (!csrf.ok) return NextResponse.json({ error: csrf.error }, { status: 403 });
 
   const access = await requireAdminAccess();
@@ -156,7 +156,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const csrf = verifyCsrf(request);
+  const csrf = await verifyCsrf(request);
   if (!csrf.ok) return NextResponse.json({ error: csrf.error }, { status: 403 });
 
   const access = await requireAdminAccess();
@@ -188,6 +188,13 @@ export async function DELETE(request: Request) {
           photoCount
         },
         { status: 409 }
+      );
+    }
+
+    if (!access.admin.session.isRecentlyReauthenticated) {
+      return NextResponse.json(
+        { error: "Please re-enter your password to reassign and delete a category in use.", code: "REAUTH_REQUIRED" },
+        { status: 403 }
       );
     }
 

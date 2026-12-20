@@ -22,39 +22,50 @@ Copy `.env.example` to `.env.local` for local/test development, and set these in
 ## 2. How to Add Values & Apply Migrations in Supabase
 
 1. **Get your Supabase keys:**
-   - Open your Supabase Project Dashboard → **Settings → API**.
+   - Open your Supabase Project Dashboard → **Project Settings → API / Data API**.
    - Copy **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`.
    - Copy **anon / publishable** key → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-   - Copy **service_role** secret key → `SUPABASE_SERVICE_ROLE_KEY` (keep server-only!).
+   - Copy **service_role / secret** key → `SUPABASE_SERVICE_ROLE_KEY` (keep server-only!).
 2. **Apply Database Schema & Migrations (TEST project first):**
    - Open **SQL Editor** in Supabase.
-   - If starting on a fresh project, run `supabase/schema.sql` first.
+   - Run `supabase/schema.sql` (if fresh project).
    - Run `supabase/migrations/0001_revoke_anon_enquiries_insert.sql`.
    - Run `supabase/migrations/0002_admin_dashboard_schema_and_rls.sql`.
-3. **Disable Public Signups & Configure Auth URLs:**
-   - Go to **Authentication → Providers → Email** and **disable "Allow new users to sign up"** (or under **Authentication → Sign In / Up**, turn off public signups).
-   - Go to **Authentication → URL Configuration**:
-     - Set **Site URL** to `http://localhost:3000` (test) or `https://radhikaevent.com` (prod).
-     - Add `http://localhost:3000/auth/callback` and `https://radhikaevent.com/auth/callback` to **Redirect URLs**.
-4. **Enable TOTP MFA:**
-   - Go to **Authentication → Multi-Factor Authentication** and ensure **TOTP (App Authenticator)** is enabled.
-5. **Verify Private Storage Bucket:**
+   - Run `supabase/migrations/0003_auth_hardening_sessions_and_audit.sql`.
+3. **Hardening Auth in Supabase Dashboard:**
+   - **Authentication → Providers → Email:** Disable **"Allow new users to sign up"**.
+   - **Authentication → Attack Protection / Bot & Abuse Protection:** Enable **Supabase CAPTCHA** (Turnstile) and tighten rate limits so direct calls to Supabase Auth cannot bypass app-level throttling.
+   - **Authentication → Sessions / JWT:** Set JWT expiry to **900 seconds (15 minutes)** and configure short session timeouts.
+   - **Authentication → Multi-Factor:** Ensure **TOTP (App Authenticator)** is enabled.
+   - **Note:** Forgot-password / email reset and OAuth/magic links are intentionally disabled. Recovery is performed only via the local CLI script `scripts/reset-admin-password.ts`.
+4. **Verify Private Storage Bucket:**
    - Go to **Storage → Buckets** and confirm `event-gallery` exists and is marked **Private** (`public = false`).
 
 ---
 
-## 3. Creating the First `super_admin` Account
+## 3. Seeding & Recovering the `super_admin` Account (CLI Only)
 
-Never register admins via a public UI. Use the provisioning script with your `.env.local` values loaded:
+Never register admins via a public UI. Use the idempotent seeding script:
 
 ```powershell
-# Load env vars in PowerShell, or pass them directly:
-$env:NEXT_PUBLIC_SUPABASE_URL="https://YOUR-PROJECT.supabase.co"
-$env:SUPABASE_SERVICE_ROLE_KEY="YOUR-SERVICE-ROLE-KEY"
-node --experimental-strip-types scripts/create-admin.ts
+$env:ADMIN_EMAIL="admin@example.com"
+$env:ADMIN_PASSWORD="a-unique-14-plus-char-passphrase"
+node --experimental-strip-types scripts/seed-admin.ts
 ```
 
-Enter the admin email and a strong password (minimum 12 characters). On your first sign-in at `/admin`, you will be prompted at `/admin/mfa` to scan a TOTP QR code with Google Authenticator / 1Password / Authy before accessing `/admin/dashboard`.
+- Refuses to run in production (`NODE_ENV=production`) unless `--confirm-production` is passed.
+- Sets `must_change_password = true`, forcing a password change on first login at `/admin/change-password`, followed by TOTP MFA enrollment at `/admin/mfa`.
+
+### Local CLI Password Recovery
+If an admin is locked out or forgets their password, recover locally via CLI (never over HTTP):
+
+```powershell
+$env:ADMIN_EMAIL="admin@example.com"
+$env:ADMIN_PASSWORD="a-new-unique-14-plus-char-passphrase"
+node --experimental-strip-types scripts/reset-admin-password.ts
+```
+
+This enforces the 14+ char / breached-password policy, sets `must_change_password = true`, revokes all active server sessions, and logs an audit entry.
 
 ---
 

@@ -6,10 +6,11 @@ import { getSupabaseConfig } from "@/lib/supabase/config";
 export const dynamic = "force-dynamic";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  if (!getSupabaseConfig()) redirect("/admin?setup=required");
+  if (!getSupabaseConfig()) redirect("/admin/login?setup=required");
 
   const admin = await getAuthenticatedAdmin();
-  if (!admin) redirect("/admin?error=unauthorized");
+  if (!admin) redirect("/admin/login?error=unauthorized");
+  if (admin.mustChangePassword) redirect("/admin/change-password");
   if (!admin.mfaVerified) redirect("/admin/mfa");
 
   return (

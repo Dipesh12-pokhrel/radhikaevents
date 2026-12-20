@@ -58,7 +58,7 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const csrf = verifyCsrf(request);
+  const csrf = await verifyCsrf(request);
   if (!csrf.ok) return NextResponse.json({ error: csrf.error }, { status: 403 });
 
   const access = await requireAdminAccess();
@@ -122,7 +122,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const csrf = verifyCsrf(request);
+  const csrf = await verifyCsrf(request);
   if (!csrf.ok) return NextResponse.json({ error: csrf.error }, { status: 403 });
 
   const access = await requireAdminAccess();

@@ -19,6 +19,7 @@ import {
   Sparkles
 } from "lucide-react";
 import { useState } from "react";
+import { adminFetch } from "@/lib/security/admin-fetch";
 
 const items = [
   ["Dashboard", "/admin/dashboard", LayoutDashboard],
@@ -51,15 +52,14 @@ export default function AdminDashboardShell({
   async function signOut() {
     setLogoutError("");
     try {
-      const response = await fetch("/api/admin/auth/logout", {
-        method: "POST",
-        headers: { "X-Requested-With": "fetch" }
+      const response = await adminFetch("/api/admin/auth/logout", {
+        method: "POST"
       });
       if (!response.ok) {
         setLogoutError("Unable to sign out. Please try again.");
         return;
       }
-      router.replace("/admin");
+      router.replace("/admin/login");
       router.refresh();
     } catch {
       setLogoutError("Unable to sign out. Please try again.");

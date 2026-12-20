@@ -85,7 +85,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const csrf = verifyCsrf(request);
+  const csrf = await verifyCsrf(request);
   if (!csrf.ok) return NextResponse.json({ error: csrf.error }, { status: 403 });
 
   const access = await requireAdminAccess();
@@ -216,7 +216,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const csrf = verifyCsrf(request);
+  const csrf = await verifyCsrf(request);
   if (!csrf.ok) return NextResponse.json({ error: csrf.error }, { status: 403 });
 
   const access = await requireAdminAccess();
@@ -375,11 +375,11 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const csrf = verifyCsrf(request);
+  const csrf = await verifyCsrf(request);
   if (!csrf.ok) return NextResponse.json({ error: csrf.error }, { status: 403 });
 
   const access = await requireAdminAccess();
-  if (!access.admin) return NextResponse.json({ error: access.error }, { status: access.status });
+  if (!access.admin) return NextResponse.json({ error: access.error, code: access.code }, { status: access.status });
 
   const url = new URL(request.url);
   const singleId = url.searchParams.get("id")?.trim();
@@ -404,6 +404,14 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "One or more photo IDs are invalid." }, { status: 400 });
     }
     ids = Array.from(new Set(rawIds));
+
+    // Bulk delete is a sensitive action: require recent password re-entry (5-min window)
+    if (ids.length > 1 && !access.admin.session.isRecentlyReauthenticated) {
+      return NextResponse.json(
+        { error: "Please re-enter your password to confirm bulk deletion.", code: "REAUTH_REQUIRED" },
+        { status: 403 }
+      );
+    }
   }
 
   const { data: existingRows, error: fetchErr } = await access.admin.supabase
