@@ -1,0 +1,18 @@
+import Image from "next/image";
+import Link from "next/link";
+import PublicHeader from "@/components/PublicHeader";
+import PublicFooter from "@/components/PublicFooter";
+
+const services = [
+  ["Corporate Events", "Purposeful gatherings that strengthen brands and bring people together.", "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=1200&q=85"],
+  ["Concerts & Live Music", "Immersive productions, expertly managed from stage to audience.", "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=85"],
+  ["Weddings & Celebrations", "Personal celebrations shaped with warmth, beauty and intention.", "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=85"],
+  ["Grand Openings", "Memorable launches that place every brand in the spotlight.", "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1200&q=85"],
+  ["Production & Decoration", "Complete creative direction, decor, staging and technical production.", "https://images.unsplash.com/photo-1507504031003-b417219a0fde?auto=format&fit=crop&w=1200&q=85"]
+];
+
+export default function ServicesPage() {
+  return <><PublicHeader /><main className="inner-page"><section className="inner-hero"><p className="eyebrow">WHAT WE CREATE</p><h1>Services with <em>purpose.</em></h1></section><section className="service-page section">
+    {services.map(([title, text, image], i) => <article className="service-row" key={title}><div className="service-row-image"><Image src={image} alt={title} fill sizes="50vw" /></div><div><span>0{i + 1}</span><h2>{title}</h2><p>{text}</p><Link className="text-link dark-link" href="/contact">Plan this experience →</Link></div></article>)}
+  </section></main><PublicFooter /></>;
+}
