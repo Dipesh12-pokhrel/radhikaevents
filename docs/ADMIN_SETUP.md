@@ -10,6 +10,7 @@ Copy `.env.example` to `.env.local` for local/test development, and set these in
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Client & Server | Supabase anon/publishable key (safe for browser; RLS enforced) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server only** | Admin provisioning, persistent rate limits, private storage signed URLs, and validated enquiry inserts. **Never prefix with `NEXT_PUBLIC_`.** |
 | `NEXT_PUBLIC_SITE_URL` | Client & Server | Canonical site origin (e.g., `https://radhikaevent.com`) used for CSRF origin checks and admin email links |
+| `GALLERY_SIGNED_URL_TTL_SECONDS` | **Server only** | Signed URL lifetime in seconds for `event-gallery` (default `3600`, clamped `60–86400`). Note: if a photo is unpublished, previously issued signed URLs remain valid until `GALLERY_SIGNED_URL_TTL_SECONDS` plus the `/gallery` ISR cache window (`900s`) expire. |
 | `RESEND_API_KEY` | **Server only** | Resend API key for enquiry notification emails |
 | `RESEND_FROM_EMAIL` | **Server only** | Verified sender address (e.g., `Radhika Events <noreply@radhikaevent.com>`) |
 | `ADMIN_NOTIFICATION_EMAIL` | **Server only** | Recipient email address for new enquiry alerts |

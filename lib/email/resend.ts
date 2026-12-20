@@ -101,6 +101,7 @@ export async function sendEnquiryNotificationEmail(
     try {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
+        signal: AbortSignal.timeout(3000),
         headers: {
           Authorization: `Bearer ${apiKey}`,
           "Content-Type": "application/json",

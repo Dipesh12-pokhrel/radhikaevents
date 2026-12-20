@@ -2,7 +2,14 @@ import crypto from "node:crypto";
 import { createSupabaseServiceClient, getSupabaseServiceConfig } from "@/lib/supabase/service";
 
 export const GALLERY_BUCKET = "event-gallery";
-export const SIGNED_URL_TTL_SECONDS = 3600; // 1 hour
+
+export function getSignedUrlTtlSeconds(): number {
+  const raw = Number(process.env.GALLERY_SIGNED_URL_TTL_SECONDS ?? 3600);
+  if (!Number.isFinite(raw)) return 3600;
+  return Math.min(86400, Math.max(60, Math.floor(raw)));
+}
+
+export const SIGNED_URL_TTL_SECONDS = getSignedUrlTtlSeconds();
 
 export function buildStoragePaths(ext: string, now = new Date()): { imagePath: string; thumbnailPath: string } {
   const year = String(now.getUTCFullYear());
