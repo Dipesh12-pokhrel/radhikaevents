@@ -10,6 +10,7 @@ import { getSupabaseConfig } from "@/lib/supabase/config";
 export default function AdminLogin() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -17,6 +18,7 @@ export default function AdminLogin() {
   const configured = Boolean(getSupabaseConfig());
 
   useEffect(() => {
+    setHydrated(true);
     const reason = new URLSearchParams(window.location.search).get("error");
     if (reason === "unauthorized") setNotice("Sign in with an authorized administrator account.");
     if (reason === "auth-callback") setError("That authentication link is invalid or has expired. Request a new one.");
@@ -92,7 +94,7 @@ export default function AdminLogin() {
       <div className="login-brand">
         <Image src="/radhika-logo.png" alt="Radhika Events & Co." width={112} height={126} />
       </div>
-      <form onSubmit={signIn}>
+      <form method="post" onSubmit={signIn}>
         <p className="eyebrow dark">ADMINISTRATION</p>
         <h1>Welcome back.</h1>
         {!configured && (
@@ -139,7 +141,7 @@ export default function AdminLogin() {
             {notice}
           </p>
         )}
-        <button className="button navy full" type="submit" disabled={!configured || busy}>
+        <button className="button navy full" type="submit" disabled={!configured || !hydrated || busy}>
           {busy ? (
             "Signing in..."
           ) : (
