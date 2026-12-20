@@ -72,7 +72,7 @@ export default function EnquiriesPage() {
     try {
       const response = await fetch("/api/admin/enquiries", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
         body: JSON.stringify({ id, status })
       });
       const result = await response.json() as { enquiry?: { id: string; status: EnquiryStatus }; error?: string };

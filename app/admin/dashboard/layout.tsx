@@ -10,6 +10,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const admin = await getAuthenticatedAdmin();
   if (!admin) redirect("/admin?error=unauthorized");
+  if (!admin.mfaVerified) redirect("/admin/mfa");
 
-  return <AdminDashboardShell email={admin.user.email ?? "Admin"} role={admin.role}>{children}</AdminDashboardShell>;
+  return (
+    <AdminDashboardShell email={admin.user.email ?? "Admin"} role={admin.role}>
+      {children}
+    </AdminDashboardShell>
+  );
 }

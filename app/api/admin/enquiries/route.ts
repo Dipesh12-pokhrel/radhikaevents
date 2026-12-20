@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { requireAdminAccess } from "@/lib/supabase/require-admin";
+import { verifyCsrf } from "@/lib/security/csrf";
 
-const editableRoles = ["super_admin", "enquiry_manager"] as const;
-const enquiryStatuses = new Set(["new", "contacted", "in_discussion", "confirmed", "completed", "cancelled"]);
+const enquiryStatuses = new Set(["new", "read", "contacted", "in_discussion", "confirmed", "completed", "cancelled"]);
 
-async function authorizedAdmin() {
-  const access = await requireAdminAccess(editableRoles);
+async function authorizedAdmin(request?: Request) {
+  if (request) {
+    const csrf = verifyCsrf(request);
+    if (!csrf.ok) return { response: NextResponse.json({ error: csrf.error }, { status: 403 }) };
+  }
+  const access = await requireAdminAccess();
   if (!access.admin) return { response: NextResponse.json({ error: access.error }, { status: access.status }) };
   return { admin: access.admin };
 }
@@ -29,7 +33,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const access = await authorizedAdmin();
+  const access = await authorizedAdmin(request);
   if ("response" in access) return access.response;
 
   let input: unknown;

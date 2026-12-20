@@ -1,11 +1,14 @@
 import { getSupabaseConfig } from "./config";
-import { getAuthenticatedAdmin } from "./admin";
+import { getAuthenticatedAdmin, type AuthenticatedAdmin } from "./admin";
 
-type AuthenticatedAdmin = NonNullable<Awaited<ReturnType<typeof getAuthenticatedAdmin>>>;
-type AdminAccess = { admin: AuthenticatedAdmin; error?: never; status?: never } | { admin?: never; error: string; status: number };
+type AdminAccess =
+  | { admin: AuthenticatedAdmin; error?: never; status?: never }
+  | { admin?: never; error: string; status: number };
 
-export async function requireAdminAccess(roles?: readonly string[]): Promise<AdminAccess> {
-  if (!getSupabaseConfig()) return { error: "Supabase is not configured.", status: 503 };
+export async function requireAdminAccess(options?: { allowUnverifiedMfa?: boolean }): Promise<AdminAccess> {
+  if (!getSupabaseConfig()) {
+    return { error: "Supabase is not configured.", status: 503 };
+  }
 
   let admin: AuthenticatedAdmin | null;
   try {
@@ -15,9 +18,14 @@ export async function requireAdminAccess(roles?: readonly string[]): Promise<Adm
     return { error: "Admin access could not be verified.", status: 503 };
   }
 
-  if (!admin) return { error: "Authentication required.", status: 401 };
-  if (roles && !roles.includes(admin.role)) {
-    return { error: "You don't have permission to perform this action.", status: 403 };
+  if (!admin) {
+    return { error: "Authentication required.", status: 401 };
   }
+
+  // super_admin requires MFA (aal2) for all dashboard operations except MFA enrollment/verification itself.
+  if (!options?.allowUnverifiedMfa && !admin.mfaVerified) {
+    return { error: "Multi-factor authentication is required.", status: 403 };
+  }
+
   return { admin };
 }

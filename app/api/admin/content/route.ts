@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { requireAdminAccess } from "@/lib/supabase/require-admin";
+import { verifyCsrf } from "@/lib/security/csrf";
+import { logAdminAudit } from "@/lib/security/audit";
 
 const sections = new Set(["homepage", "about", "services", "gallery", "events", "partners", "testimonials"]);
-const contentRoles = ["super_admin", "editor", "event_manager"] as const;
 const publicFields = "id, section, title, slug, summary, description, image_url, category, event_date, event_time, venue, published, sort_order, created_at, updated_at";
 
 function validSection(value: string | null): value is string {
@@ -73,12 +74,15 @@ function buildContent(input: Record<string, unknown>, section: string) {
 }
 
 async function getSectionAccess(request: Request) {
+  const csrf = verifyCsrf(request);
+  if (!csrf.ok) {
+    return { response: NextResponse.json({ error: csrf.error }, { status: 403 }) };
+  }
   const section = new URL(request.url).searchParams.get("section");
   if (!validSection(section)) {
     return { response: NextResponse.json({ error: "A supported content section is required." }, { status: 400 }) };
   }
-  const roles = section === "events" ? contentRoles : ["super_admin", "editor"] as const;
-  const access = await requireAdminAccess(roles);
+  const access = await requireAdminAccess();
   if (!access.admin) {
     return { response: NextResponse.json({ error: access.error }, { status: access.status }) };
   }

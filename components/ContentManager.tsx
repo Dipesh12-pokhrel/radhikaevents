@@ -94,7 +94,7 @@ export default function ContentManager({ section }: { section: ContentSection })
     try {
       const response = await fetch(`/api/admin/content?section=${section}`, {
         method: editingId ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Requested-With": "fetch" },
         body: JSON.stringify({ ...draft, id: editingId })
       });
       const result = await response.json() as { item?: ContentItem; error?: string };
@@ -115,7 +115,10 @@ export default function ContentManager({ section }: { section: ContentSection })
     setError("");
     setNotice("");
     try {
-      const response = await fetch(`/api/admin/content?section=${section}&id=${item.id}`, { method: "DELETE" });
+      const response = await fetch(`/api/admin/content?section=${section}&id=${item.id}`, {
+        method: "DELETE",
+        headers: { "X-Requested-With": "fetch" }
+      });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "Content could not be deleted.");
       const wasEditing = editingId === item.id;
