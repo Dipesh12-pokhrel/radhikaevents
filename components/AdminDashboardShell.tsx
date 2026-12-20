@@ -8,26 +8,30 @@ import {
   ChevronRight,
   FileImage,
   FileText,
+  FolderKanban,
   Handshake,
   Home,
   Info,
   LayoutDashboard,
   LogOut,
   MessageSquareQuote,
+  Settings,
   Sparkles
 } from "lucide-react";
 import { useState } from "react";
 
 const items = [
   ["Dashboard", "/admin/dashboard", LayoutDashboard],
+  ["Photo Gallery", "/admin/dashboard/gallery", FileImage],
+  ["Categories", "/admin/dashboard/categories", FolderKanban],
+  ["Enquiries", "/admin/dashboard/enquiries", FileText],
   ["Homepage", "/admin/dashboard/homepage", Home],
   ["About Us", "/admin/dashboard/about", Info],
   ["Services", "/admin/dashboard/services", Sparkles],
-  ["Gallery", "/admin/dashboard/gallery", FileImage],
   ["Events", "/admin/dashboard/events", CalendarDays],
   ["Partners", "/admin/dashboard/partners", Handshake],
   ["Testimonials", "/admin/dashboard/testimonials", MessageSquareQuote],
-  ["Enquiries", "/admin/dashboard/enquiries", FileText]
+  ["Settings", "/admin/dashboard/settings", Settings]
 ] as const;
 
 export default function AdminDashboardShell({
