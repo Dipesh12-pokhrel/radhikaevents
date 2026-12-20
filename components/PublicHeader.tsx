@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 
@@ -9,7 +10,7 @@ export default function PublicHeader() {
   return (
     <header className="public-header">
       <Link className="brand" href="/" aria-label="Radhika Events home">
-        <span>RADHIKA</span><small>EVENTS &amp; CO.</small>
+        <Image className="brand-logo" src="/radhika-logo.png" alt="Radhika Events & Co." width={64} height={72} priority />
       </Link>
       <button className="menu-button" onClick={() => setOpen(!open)} aria-label="Toggle menu">{open ? <X /> : <Menu />}</button>
       <nav className={open ? "open" : ""}>

@@ -1,37 +1,47 @@
 # Radhika Events & Co.
 
-Next.js website and dashboard UI for Radhika Events & Co.
+Next.js website for Radhika Events & Co., Butwal, Nepal. Payment processing is intentionally not included.
 
 ## Run locally
 
-```bash
+```powershell
 npm install
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-Production build:
+## Configure Supabase
 
-```bash
-npm run build
-npm start
-```
+1. Create a Supabase project.
+2. Copy `.env.example` to `.env.local`.
+3. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from the Supabase project API settings. Do not use a service-role key in the browser or commit credentials.
+4. Run `supabase/schema.sql` in the Supabase SQL Editor.
+5. In Supabase Authentication, invite/create the first admin user and disable public sign-ups.
+6. Promote that Auth user to Super Admin in the SQL Editor, replacing the email:
 
-## Routes
+   ```sql
+   insert into public.admin_users (user_id, email, role)
+   select id, email, 'super_admin'
+   from auth.users
+   where lower(email) = lower('admin@example.com')
+   on conflict (user_id) do update set role = 'super_admin';
+   ```
 
-- `/` — public homepage
-- `/about`, `/services`, `/gallery`, `/events`, `/partners`, `/contact`
-- `/events/[slug]/tickets` — ticket selection UI
-- `/account` — customer account UI
-- `/admin` — admin login UI
-- `/admin/dashboard` — dashboard UI
-- `/admin/dashboard/ticket-scanner` — scanner UI
+7. In Supabase Authentication URL settings, add the local and production `/auth/callback` URLs to the allowed redirect URLs.
 
-## Deployment
+Admin login is at `/admin`. The dashboard verifies the Supabase session and requires an `admin_users` role row. Password reset uses Supabase Auth email delivery.
 
-Import this repository into Vercel and use the default Next.js build settings. Once the Vercel project is linked to the GitHub repository, pushes to `main` can trigger deployments. Add the custom domain through Vercel project settings and configure its DNS as instructed there.
+## Enquiries
 
-## Current implementation status
+The public enquiry form stores submissions in Supabase. Authorized Super Admins and Enquiry Managers can view, search, and update enquiry statuses at `/admin/dashboard/enquiries`. Without Supabase configuration and the schema, the form returns an error rather than showing a false success.
 
-This repository currently contains the public website and dashboard interface scaffold. The event-planning enquiry form prepares an email addressed to the company; the visitor must send it from their email client. Enquiries are not stored by the website. Login, ticket scanning, checkout, charts, and dashboard data are not connected to a backend and must not be used to process real customer data, tickets, or payments. Supabase, role-based authorization, payment-provider verification, and production security controls still need to be implemented and configured before a production launch.
+## Deploy to Vercel
+
+Import the GitHub repository into Vercel, add the two public Supabase environment variables, and deploy. Add the production `/auth/callback` URL to Supabase Auth settings. Configure `radhikaevent.com` in Vercel and set DNS records as instructed by Vercel.
+
+## Current implementation
+
+The public pages use published Supabase CMS entries for homepage/about content, services, events, gallery, partners, and testimonials. Admins can create, edit, publish, reorder, and delete those entries. The contact form stores event enquiries; Super Admins and Enquiry Managers can search and update their statuses. Admin access uses Supabase Auth sessions and the `admin_users` role table. The logo, social links, and floating WhatsApp contact panel are included.
+
+Ticket inventory, QR ticket issuance/check-in, customer accounts, media uploads, reporting, and notification workflows are not implemented yet. Ticket routes do not take payment or confirm a ticket. Payment processing is intentionally excluded. Configure Supabase and complete the SQL setup before using the admin area or accepting live enquiries.

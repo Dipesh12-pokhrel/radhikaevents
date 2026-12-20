@@ -1,27 +1,40 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Check, Gem, Heart, Sparkles, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, Gem, Heart, Sparkles, Users } from "lucide-react";
 import PublicHeader from "@/components/PublicHeader";
 import PublicFooter from "@/components/PublicFooter";
+import { getPublishedContent } from "@/lib/content";
 
-const services = [
-  { title: "Weddings & Celebrations", image: "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=900&q=85", text: "Thoughtful celebrations shaped around your story." },
-  { title: "Corporate Events", image: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=900&q=85", text: "Elegant experiences for brands and teams." },
-  { title: "Concerts & Live Music", image: "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=900&q=85", text: "Immersive productions that move every audience." }
+const previewServices = [
+  { title: "Weddings & Celebrations", image_url: "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=900&q=85", summary: "Thoughtful celebrations shaped around your story." },
+  { title: "Corporate Events", image_url: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=900&q=85", summary: "Elegant experiences for brands and teams." },
+  { title: "Concerts & Live Music", image_url: "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=900&q=85", summary: "Immersive productions that move every audience." }
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [serviceContent, homepageContent, aboutContent, events, partners, testimonials] = await Promise.all([
+    getPublishedContent("services"),
+    getPublishedContent("homepage"),
+    getPublishedContent("about"),
+    getPublishedContent("events"),
+    getPublishedContent("partners"),
+    getPublishedContent("testimonials")
+  ]);
+  const services = serviceContent ?? previewServices;
+  const hero = homepageContent?.find((item) => item.slug === "hero");
+  const about = aboutContent?.find((item) => item.slug === "our-story");
+  const upcomingEvent = events?.[0];
   return (
     <>
       <PublicHeader />
       <main>
         <section className="hero">
-          <Image src="https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1800&q=90" alt="Elegant evening event" fill priority sizes="100vw" />
+          <Image src={hero?.image_url || "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1800&q=90"} alt={hero?.title || "Elegant event setting"} fill priority sizes="100vw" unoptimized />
           <div className="hero-overlay" />
           <div className="hero-content">
             <p className="eyebrow">EVENT PLANNING & MANAGEMENT</p>
-            <h1>Creating Moments.<br /><em>Crafting Memories.</em></h1>
-            <p className="hero-copy">From grand celebrations to intimate gatherings, we bring your vision to life with creativity, precision, and excellence.</p>
+            <h1>{hero?.title || <>Creating Moments.<br /><em>Crafting Memories.</em></>}</h1>
+            <p className="hero-copy">{hero?.summary || "From grand celebrations to intimate gatherings, we bring your vision to life with creativity, precision, and excellence."}</p>
             <div className="hero-actions">
               <Link className="button gold" href="/contact">Plan Your Event <ArrowRight size={17} /></Link>
               <Link className="button outline" href="/services">Explore Our Services</Link>
@@ -32,13 +45,13 @@ export default function HomePage() {
 
         <section className="intro section">
           <div className="intro-visual">
-            <Image src="https://images.unsplash.com/photo-1507504031003-b417219a0fde?auto=format&fit=crop&w=1000&q=85" alt="Wedding celebration" fill sizes="45vw" />
+            <Image src={about?.image_url || "https://images.unsplash.com/photo-1507504031003-b417219a0fde?auto=format&fit=crop&w=1000&q=85"} alt="Event celebration" fill sizes="45vw" unoptimized />
             <span className="image-caption">Butwal / Nepal</span>
           </div>
           <div className="intro-copy">
             <p className="eyebrow dark">OUR STORY</p>
-            <h2>Rooted in Butwal.<br /><em>Built around you.</em></h2>
-            <p>Radhika Events & Co. creates considered, memorable experiences across Nepal. Every detail is designed with purpose, from the first conversation to the final moment.</p>
+            <h2>{about?.title || <>Rooted in Butwal.<br /><em>Built around you.</em></>}</h2>
+            <p>{about?.summary || "Radhika Events & Co. creates considered, memorable experiences across Nepal. Every detail is designed with purpose, from the first conversation to the final moment."}</p>
             <Link className="text-link" href="/about">Discover our story <ArrowRight size={16} /></Link>
             <div className="signature">Radhika Events <span>&amp; Co.</span></div>
           </div>
@@ -52,9 +65,9 @@ export default function HomePage() {
           <div className="service-grid">
             {services.map((service, i) => (
               <article className="service-card" key={service.title}>
-                <div className="card-image"><Image src={service.image} alt={service.title} fill sizes="33vw" /><span>0{i + 1}</span></div>
+                <div className="card-image">{service.image_url && <Image src={service.image_url} alt={service.title} fill sizes="33vw" unoptimized />}<span>0{i + 1}</span></div>
                 <h3>{service.title}</h3>
-                <p>{service.text}</p>
+                <p>{service.summary || ""}</p>
               </article>
             ))}
           </div>
@@ -88,15 +101,19 @@ export default function HomePage() {
         </section>
 
         <section className="event-cta">
-          <Image src="https://images.unsplash.com/photo-1475721027785-f74eccf877e2?auto=format&fit=crop&w=1800&q=85" alt="Upcoming event" fill sizes="100vw" />
+          <Image src={upcomingEvent?.image_url || "https://images.unsplash.com/photo-1475721027785-f74eccf877e2?auto=format&fit=crop&w=1800&q=85"} alt={upcomingEvent?.title || "Event audience"} fill sizes="100vw" unoptimized />
           <div className="event-cta-overlay" />
           <div className="event-cta-content">
-            <p className="eyebrow">UPCOMING PROGRAMME</p>
-            <h2>An evening of music<br /><em>under the stars</em></h2>
-            <div className="event-meta"><span><CalendarDays size={17} /> 24 JAN 2027</span><span>Butwal, Nepal</span></div>
-            <Link className="button gold" href="/events">Explore Events <ArrowRight size={17} /></Link>
+            <p className="eyebrow">{upcomingEvent ? [upcomingEvent.category, upcomingEvent.event_date].filter(Boolean).join(" · ") || "UPCOMING EVENT" : "YOUR NEXT EVENT STARTS HERE"}</p>
+            <h2>{upcomingEvent?.title || <>Let&apos;s create an<br /><em>unforgettable moment.</em></>}</h2>
+            {upcomingEvent && <div className="event-meta"><span><CalendarDays size={17} /> {upcomingEvent.event_date || "Date to be announced"}</span><span>{[upcomingEvent.venue, upcomingEvent.event_time].filter(Boolean).join(" · ")}</span></div>}
+            <Link className="button gold" href={upcomingEvent ? `/events/${upcomingEvent.slug}` : "/contact"}>{upcomingEvent ? "Event details" : "Plan an event"} <ArrowRight size={17} /></Link>
           </div>
         </section>
+
+        {!!partners?.length && <section className="homepage-partners section"><div className="section-heading centered"><p className="eyebrow dark">OUR COMMUNITY</p><h2>Partners <em>&amp; clients</em></h2></div><div className="homepage-partner-grid">{partners.slice(0, 6).map((partner) => <span key={partner.id}>{partner.title}</span>)}</div><Link className="text-link dark-link" href="/partners">Meet our partners <ArrowRight size={16} /></Link></section>}
+
+        {!!testimonials?.length && <section className="testimonials-section section"><div className="section-heading centered"><p className="eyebrow">KIND WORDS</p><h2>Moments remembered <em>together.</em></h2></div><div className="testimonial-grid">{testimonials.slice(0, 3).map((testimonial) => <article key={testimonial.id}><span>“</span><p>{testimonial.summary || testimonial.description}</p><b>{testimonial.title}</b></article>)}</div></section>}
 
         <section className="contact-banner">
           <p>LET&apos;S CREATE SOMETHING</p><h2>Extraordinary together.</h2>
