@@ -5,7 +5,7 @@ import { getAuthenticatedAdmin } from "@/lib/supabase/admin";
 
 export default async function DashboardPage() {
   const admin = await getAuthenticatedAdmin();
-  if (!admin || !admin.mfaVerified) {
+  if (!admin) {
     return (
       <div className="dashboard-content">
         <section className="panel data-error">

@@ -38,7 +38,7 @@ export default function ChangePasswordPage() {
         setError(data.error || "Unable to update password.");
         return;
       }
-      router.replace(data.mfaVerified ? "/admin/dashboard" : "/admin/mfa");
+      router.replace("/admin/dashboard");
       router.refresh();
     } catch {
       setError("Unable to update password right now.");

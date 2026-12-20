@@ -30,7 +30,7 @@ export async function requireAdminAccess(options?: {
     return { error: "Password change required before continuing.", status: 403, code: "PASSWORD_CHANGE_REQUIRED" };
   }
 
-  if (!options?.allowUnverifiedMfa && !admin.mfaVerified) {
+  if (!options?.allowUnverifiedMfa && admin.nextLevel === "aal2" && !admin.mfaVerified) {
     return { error: "Multi-factor authentication is required.", status: 403, code: "MFA_REQUIRED" };
   }
 

@@ -21,9 +21,9 @@ export default async function AdminSettingsPage() {
           <div className="stat-icon">
             <ShieldCheck size={20} />
           </div>
-          <p>Role &amp; MFA Status</p>
+          <p>Role &amp; Account Status</p>
           <h2 style={{ fontSize: 20 }}>
-            {admin.role} · {admin.mfaVerified ? "MFA Verified (AAL2)" : "MFA Pending"}
+            {admin.role} · {admin.isActive ? "Active" : "Inactive"}
           </h2>
         </article>
         <article>

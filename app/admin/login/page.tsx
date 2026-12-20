@@ -63,8 +63,6 @@ export default function AdminLoginPage() {
 
       if (result.mustChangePassword) {
         router.replace("/admin/change-password");
-      } else if (!result.mfaVerified) {
-        router.replace("/admin/mfa");
       } else {
         router.replace("/admin/dashboard");
       }
